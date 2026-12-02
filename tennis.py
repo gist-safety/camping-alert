@@ -38,6 +38,7 @@ STATE_FILE = os.path.join(HERE, "tennis_state.json")
 KST = timezone(timedelta(hours=9))
 LOOP_MINUTES = float(os.environ.get("LOOP_MINUTES", "0"))  # 0 이면 한 번만
 INTERVAL_SEC = int(os.environ.get("INTERVAL_SEC", "120"))
+QUIET_HOURS = range(0, 6)  # 한국시간 00시~06시는 확인하지 않음
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/131.0 Safari/537.36")
 
@@ -288,11 +289,15 @@ def main():
 
     deadline = time.monotonic() + LOOP_MINUTES * 60
     while True:
-        print(f"--- {datetime.now(KST):%m-%d %H:%M:%S}")
-        try:
-            state = check_once(state)
-        except Exception as e:  # 일시적 오류로 반복이 끊기지 않게
-            print(f"확인 중 오류: {e}")
+        now = datetime.now(KST)
+        if now.hour in QUIET_HOURS:
+            print(f"--- {now:%m-%d %H:%M:%S} 쉬는 시간(00~06시), 확인 안 함")
+        else:
+            print(f"--- {now:%m-%d %H:%M:%S}")
+            try:
+                state = check_once(state)
+            except Exception as e:  # 일시적 오류로 반복이 끊기지 않게
+                print(f"확인 중 오류: {e}")
         sys.stdout.flush()
         if time.monotonic() + INTERVAL_SEC > deadline:
             break

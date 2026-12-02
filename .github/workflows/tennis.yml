@@ -1,5 +1,8 @@
 name: 테니스장 빈자리 확인
 
+# 실행이 끝나면 마지막 단계에서 다음 실행을 바로 예약해 끊김 없이 이어간다.
+# (멈추려면 Actions 탭에서 실행 중인 run 을 취소하면 이어서 예약하지 않음)
+# 한국시간 00~06시는 tennis.py 가 확인을 쉰다.
 # GitHub 예약 실행은 몇 시간씩 밀리기도 해서, 한 번 시작하면 약 5시간 40분 동안
 # 2분마다 반복 확인한다. 매시간 다음 실행을 대기열에 넣어두면 끊김 없이 이어진다.
 on:
@@ -14,6 +17,7 @@ on:
 
 permissions:
   contents: write            # tennis_state.json 저장용
+  actions: write             # 끝날 때 다음 실행 예약용
 
 concurrency:
   group: tennis
@@ -48,3 +52,8 @@ jobs:
             git commit -m "테니스 상태 갱신"
             git pull --rebase && git push
           fi
+      - name: 다음 실행 예약 (끊김 방지)
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run tennis.yml --ref main -R "$GITHUB_REPOSITORY"
